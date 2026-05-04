@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROBO-PATH 2000 | Multi-Robot Orchestration</title>
+    <meta name="description" content="High-fidelity multi-agent robot orchestration system with real-time path planning and collision avoidance.">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app">
+        <header>
+            <div>
+                <h1>ROBO-PATH 2000</h1>
+                <p class="subtitle">High-Fidelity Multi-Agent Orchestration</p>
+            </div>
+            <div class="header-actions">
+                <button id="initScenarioBtn">Init Scenario</button>
+                <button id="resetBtn">Emergency Reset</button>
+            </div>
+        </header>
+
+        <section class="status-bar">
+            <div class="status-item">
+                <span class="label">Engines:</span>
+                <span id="engineStatus" class="status inactive">OFFLINE</span>
+            </div>
+            <div class="status-item">
+                <span class="label">Cycles:</span>
+                <span id="tickCount" class="value">0</span>
+            </div>
+            <div class="status-item">
+                <span class="label">Step Delay:</span>
+                <span id="stepDelay" class="value">0.5s</span>
+            </div>
+            <div class="status-item">
+                <span class="label">Network:</span>
+                <span id="networkStatus" class="status connected">Connecting...</span>
+            </div>
+            <div class="status-item">
+                <span class="label">Avoided:</span>
+                <span id="collisionCount" class="value" style="color: #22c55e">0</span>
+            </div>
+            <div class="status-item">
+                <span class="label">Queue:</span>
+                <span id="queueCount" class="value" style="color: #f59e0b">0 tasks</span>
+            </div>
+        </section>
+
+        <div class="dashboard">
+            <aside class="sidebar">
+                <!-- Simulation Control -->
+                <section class="panel controls">
+                    <h3>Simulation Control</h3>
+                    <div class="row">
+                        <button id="startBtn" class="primary">▶ Execute All</button>
+                        <button id="stopBtn" disabled>⏸ Pause</button>
+                    </div>
+                    <div class="row">
+                        <label>
+                            Clock Speed (s/tick):
+                            <input type="range" id="speedRange" min="0.1" max="2" step="0.1" value="0.5">
+                            <span id="speedValue" style="float: right">0.5s</span>
+                        </label>
+                    </div>
+                </section>
+
+                <!-- Task Assignment Workflow -->
+                <section class="panel task-form">
+                    <h3>🤖 Unit Command Center</h3>
+                    <p class="hint-text">1. Select robot(s) below &nbsp; 2. Set task &nbsp; 3. Queue It &nbsp; 4. Execute All</p>
+
+                    <!-- Robot selection grid -->
+                    <div id="unitGrid" class="unit-command-grid">
+                        <!-- Robots will be rendered here -->
+                    </div>
+
+                    <!-- Task queue badge -->
+                    <div id="taskQueueBanner" class="task-queue-banner" style="display:none">
+                        <span id="taskQueueBannerText"></span>
+                    </div>
+
+                    <!-- Task input form -->
+                    <div class="command-controls">
+                        <div class="form-grid">
+                            <div>
+                                <label>Pickup (X, Y)</label>
+                                <div style="display: flex; gap: 4px;">
+                                    <input type="number" id="pickupX" value="2" min="0" max="19" placeholder="X">
+                                    <input type="number" id="pickupY" value="2" min="0" max="19" placeholder="Y">
+                                </div>
+                            </div>
+                            <div>
+                                <label>Drop (X, Y)</label>
+                                <div style="display: flex; gap: 4px;">
+                                    <input type="number" id="dropX" value="17" min="0" max="19" placeholder="X">
+                                    <input type="number" id="dropY" value="17" min="0" max="19" placeholder="Y">
+                                </div>
+                            </div>
+                        </div>
+                        <button id="queueTaskBtn" class="secondary" style="width:100%; margin-bottom: 8px;">
+                            + Queue Task for Selected Robots
+                        </button>
+                        <button id="executeBtn" class="primary execute-btn" style="width:100%;" disabled>
+                            🚀 Execute &amp; Run All
+                        </button>
+                    </div>
+                </section>
+
+                <!-- Unit Diagnostics -->
+                <section class="panel">
+                    <h3>Unit Diagnostics</h3>
+                    <div id="unitDiagnostics" class="robot-details">
+                        <p>Select a robot to see diagnostics</p>
+                    </div>
+                </section>
+
+                <!-- Inventory Manager -->
+                <section class="panel">
+                    <h3>Inventory Manager</h3>
+                    <div id="inventoryList" class="task-list">
+                        <!-- populated dynamically -->
+                    </div>
+                </section>
+
+                <!-- System Alerts -->
+                <section class="panel">
+                    <h3>System Alerts</h3>
+                    <div id="alertList" class="task-list" style="max-height: 300px; overflow-y: auto;">
+                        <!-- populated dynamically -->
+                    </div>
+                </section>
+            </aside>
+
+            <main class="main-content">
+                <section class="panel grid-panel">
+                    <h3>Live Grid Environment</h3>
+                    <div id="gridShell" class="grid-shell">
+                        <div id="gridContainer" class="grid"></div>
+                        <div id="pathLayer" class="path-layer"></div>
+                        <div id="robotLayer" class="robot-layer"></div>
+                    </div>
+
+                    <div class="legend">
+                        <div class="legend-item"><div class="cell obstacle"></div> Obstacle</div>
+                        <div class="legend-item"><div class="cell pickup"></div> Pickup</div>
+                        <div class="legend-item"><div class="cell drop"></div> Drop</div>
+                        <div class="legend-item"><div class="cell collision" style="width: 16px; height: 16px"></div> Collision</div>
+                        <div class="legend-item">
+                            <div class="robot-icon-small" style="background-color: #6366f1"></div>
+                            Robot Idle
+                        </div>
+                        <div class="legend-item">
+                            <div class="robot-icon-small carrying" style="background-color: #6366f1"></div>
+                            Robot Carrying
+                        </div>
+                    </div>
+                </section>
+                
+                <section class="panel instructions-panel" style="margin-top: 1.5rem;">
+                    <h3>📖 Quick Start & Instructions</h3>
+                    <div style="color: var(--text-muted); line-height: 1.6; font-size: 0.95rem;">
+                        <p><strong>Welcome to ROBO-PATH 2000!</strong> Follow these steps to orchestrate the robot fleet:</p>
+                        <ol style="margin-left: 1.5rem; margin-top: 0.5rem; margin-bottom: 1rem;">
+                            <li><strong>Select Robots:</strong> In the <em>Unit Command Center</em> on the left, click one or multiple robot cards (e.g., U-1, U-2).</li>
+                            <li><strong>Assign Tasks:</strong> Leave the coordinates blank to auto-assign distinct pickup and drop points, or manually enter specific (X, Y) coordinates.</li>
+                            <li><strong>Queue Tasks:</strong> Click the <strong>"+ Queue Task for Selected Robots"</strong> button. A green banner will appear showing the queued tasks.</li>
+                            <li><strong>Execute:</strong> Click the <strong>"🚀 Execute & Run All"</strong> button. The simulation engine will start and the selected robots will move simultaneously.</li>
+                            <li><strong>Monitor:</strong> Watch the robots navigate around obstacles, pick up items (turning orange), and avoid collisions. Use the <em>Clock Speed</em> slider to adjust simulation speed.</li>
+                        </ol>
+                        <p>If you encounter any deadlocks, you can use the <strong>Emergency Reset</strong> button at the top to restart the simulation environment.</p>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
